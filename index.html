@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodePilot: optimize, translate and review code</title>
+<meta name="description" content="Paste, upload or import code, then optimize it, translate it to another language, or get a review. Powered by Groq.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 20h16"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m0 0-4-4m4 4 4-4M4 20h16"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 7.5v9M18 10.5c0 4-4 5-9.5 6.2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+
+  <!-- ============ Top bar ============ -->
+  <header class="topbar">
+    <button class="icon-btn only-mobile" id="toggleExplorer" aria-label="Toggle file list"><svg class="ic"><use href="#i-sidebar"/></svg></button>
+    <a class="brand" href="/" aria-label="CodePilot home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="brand-name">CodePilot</span>
+    </a>
+
+    <div class="topbar-spacer"></div>
+
+    <div class="model-pick" title="Groq model used for every action">
+      <label for="modelSelect" class="sr-only">Model</label>
+      <span class="model-dot" id="modelDot"></span>
+      <select id="modelSelect" aria-label="Groq model"><option>Loading models…</option></select>
+      <svg class="ic ic-sm"><use href="#i-chevron"/></svg>
+    </div>
+    <button class="icon-btn" id="historyBtn" aria-label="Recent runs" title="Recent runs"><svg class="ic"><use href="#i-history"/></svg></button>
+    <button class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Switch theme"><svg class="ic" id="themeIcon"><use href="#i-sun"/></svg></button>
+  </header>
+
+  <div class="body">
+
+    <!-- ============ Explorer ============ -->
+    <aside class="explorer" id="explorer" aria-label="Files">
+      <div class="explorer-head">
+        <span>Files</span>
+        <div class="explorer-tools">
+          <button class="icon-btn sm" id="newFileBtn" aria-label="New empty file" title="New file (paste your code into it)"><svg class="ic"><use href="#i-plus"/></svg></button>
+        </div>
+      </div>
+
+      <div class="import-row">
+        <button class="chip-btn" id="uploadBtn"><svg class="ic ic-sm"><use href="#i-upload"/></svg>Upload</button>
+        <button class="chip-btn" id="githubBtn"><svg class="ic ic-sm"><use href="#i-branch"/></svg>GitHub</button>
+      </div>
+
+      <ul class="file-list" id="fileList" role="listbox" aria-label="Open files"></ul>
+
+      <div class="explorer-foot">
+        <button class="link-btn" id="folderBtn">Upload a folder</button>
+        <button class="link-btn danger" id="clearAllBtn">Close all</button>
+      </div>
+    </aside>
+
+    <!-- ============ Workspace ============ -->
+    <main class="workspace" id="workspace">
+
+      <!-- Empty state -->
+      <section class="welcome" id="welcome" hidden>
+        <div class="welcome-inner">
+          <h1>Bring some code. Leave with better code.</h1>
+          <p class="lede">Optimize it, translate it into another language, or get a review. Your original is never changed, and results stream in next to it so you can compare.</p>
+          <div class="welcome-cards">
+            <button class="wcard" id="wPaste"><svg class="ic"><use href="#i-text"/></svg><b>Paste code</b><span>Start with an empty file and paste into it.</span></button>
+            <button class="wcard" id="wUpload"><svg class="ic"><use href="#i-upload"/></svg><b>Upload files</b><span>Pick files, a folder, or a .zip. You can also drop them anywhere.</span></button>
+            <button class="wcard" id="wGithub"><svg class="ic"><use href="#i-branch"/></svg><b>Import from GitHub</b><span>Paste a repo or file link and choose what to load.</span></button>
+          </div>
+          <button class="link-btn" id="wSample">or try a sample (bubble sort in C++)</button>
+        </div>
+      </section>
+
+      <!-- Editor area -->
+      <section class="editor-area" id="editorArea" hidden>
+
+        <div class="toolbar" role="toolbar" aria-label="Actions">
+          <div class="seg" id="actionSeg" role="radiogroup" aria-label="Action">
+            <button role="radio" aria-checked="true"  data-action="optimize" class="on">Optimize</button>
+            <button role="radio" aria-checked="false" data-action="convert">Convert</button>
+            <button role="radio" aria-checked="false" data-action="explain">Explain</button>
+            <button role="radio" aria-checked="false" data-action="review">Review</button>
+          </div>
+
+          <div class="convert-opts" id="convertOpts" hidden>
+            <label for="targetLang" class="sr-only">Convert to</label>
+            <span class="muted">to</span>
+            <select id="targetLang" class="select"></select>
+            <label class="check"><input type="checkbox" id="optFirst"><span>Optimize first</span></label>
+          </div>
+
+          <div class="toolbar-spacer"></div>
+
+          <button class="btn ghost" id="runAllBtn" hidden>Run on all files</button>
+          <button class="btn primary" id="runBtn" title="Run (Ctrl/⌘ + Enter)">
+            <svg class="ic ic-sm" id="runIcon"><use href="#i-play"/></svg>
+            <span id="runLabel">Optimize</span>
+            <kbd class="kbd">Ctrl ⏎</kbd>
+          </button>
+        </div>
+
+        <div class="panes" id="panes">
+
+          <!-- Original -->
+          <div class="pane" id="paneLeft">
+            <div class="pane-head">
+              <div class="pane-title">
+                <span class="dot dot-orig"></span>
+                <input id="fileNameInput" class="name-input" spellcheck="false" aria-label="File name">
+              </div>
+              <div class="pane-tools">
+                <label for="srcLang" class="sr-only">Language</label>
+                <select id="srcLang" class="select sm"></select>
+                <button class="icon-btn sm" id="copyOrig" aria-label="Copy original" title="Copy original"><svg class="ic"><use href="#i-copy"/></svg></button>
+              </div>
+            </div>
+            <div class="pane-body">
+              <div id="origEditor" class="editor-host"></div>
+            </div>
+          </div>
+
+          <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Resize panes" tabindex="0"></div>
+
+          <!-- Result -->
+          <div class="pane" id="paneRight">
+            <div class="pane-head">
+              <div class="tabs" role="tablist" aria-label="Result views">
+                <button role="tab" class="tab on" data-view="result" aria-selected="true">Result</button>
+                <button role="tab" class="tab" data-view="diff" aria-selected="false">Diff</button>
+                <button role="tab" class="tab" data-view="notes" aria-selected="false">Notes<span class="tab-badge" id="notesBadge" hidden></span></button>
+              </div>
+              <div class="pane-tools">
+                <button class="icon-btn sm" id="copyRes" aria-label="Copy result" title="Copy result"><svg class="ic"><use href="#i-copy"/></svg></button>
+                <div class="menu-wrap">
+                  <button class="btn sm" id="dlBtn" aria-haspopup="menu" aria-expanded="false"><svg class="ic ic-sm"><use href="#i-download"/></svg>Download<svg class="ic ic-sm"><use href="#i-chevron"/></svg></button>
+                  <div class="menu" id="dlMenu" role="menu" hidden>
+                    <button role="menuitem" data-dl="res-ext"></button>
+                    <button role="menuitem" data-dl="res-txt"></button>
+                    <button role="menuitem" data-dl="orig"></button>
+                    <hr>
+                    <button role="menuitem" data-dl="zip-res">All results (.zip)</button>
+                    <button role="menuitem" data-dl="zip-both">Originals and results (.zip)</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="progress" id="progress" aria-hidden="true"></div>
+            <div class="pane-body">
+              <div id="resEditor" class="editor-host"></div>
+              <div id="diffEditor" class="editor-host" hidden></div>
+              <div id="notesView" class="notes" hidden></div>
+              <div id="resOverlay" class="overlay"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <footer class="statusbar">
+          <span id="stLeft">Ready</span>
+          <span class="statusbar-spacer"></span>
+          <span id="stRight"></span>
+        </footer>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ============ GitHub dialog ============ -->
+<dialog id="ghDialog" class="dialog" aria-labelledby="ghTitle">
+  <form method="dialog" class="dialog-head">
+    <h2 id="ghTitle">Import from GitHub</h2>
+    <button class="icon-btn sm" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+  </form>
+  <div class="dialog-body">
+    <label class="field-label" for="ghUrl">Repository or file link</label>
+    <div class="row">
+      <input id="ghUrl" class="input" placeholder="github.com/owner/repo  or  …/blob/main/src/app.py" autocomplete="off" spellcheck="false">
+      <button class="btn primary" id="ghGo">Load</button>
+    </div>
+    <details class="gh-token">
+      <summary>Private repo or hitting rate limits?</summary>
+      <label class="field-label" for="ghToken">GitHub personal access token <span class="muted">(sent only to your own server, never stored)</span></label>
+      <input id="ghToken" class="input" type="password" autocomplete="off" placeholder="ghp_…">
+    </details>
+    <p class="msg" id="ghMsg" hidden></p>
+
+    <div id="ghPicker" hidden>
+      <div class="row between">
+        <input id="ghFilter" class="input" placeholder="Filter files, e.g. .py or src/" spellcheck="false">
+        <span class="muted nowrap" id="ghCount"></span>
+      </div>
+      <ul class="gh-files" id="ghFiles"></ul>
+      <div class="row between">
+        <label class="check"><input type="checkbox" id="ghAll"><span>Select all shown</span></label>
+        <button class="btn primary" id="ghImport">Import selected</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- ============ History drawer ============ -->
+<aside class="drawer" id="drawer" hidden aria-label="Recent runs">
+  <div class="drawer-head">
+    <h2>Recent runs</h2>
+    <div>
+      <button class="link-btn danger" id="clearHistory">Clear</button>
+      <button class="icon-btn sm" id="closeDrawer" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+  <ul class="history" id="historyList"></ul>
+</aside>
+
+<div class="drop-veil" id="dropVeil" hidden><div><svg class="ic ic-lg"><use href="#i-upload"/></svg><b>Drop files, folders or a .zip</b></div></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<input type="file" id="fileInput" multiple hidden>
+<input type="file" id="folderInput" webkitdirectory multiple hidden>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
